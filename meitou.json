@@ -1,0 +1,13 @@
+{
+  "id": "predatoryfeeding",
+  "version": "0.1.1",
+  "apiVersion": 4,
+  "assemblies": [
+    "PredatoryFeeding.dll"
+  ],
+  "entry": "PredatoryFeeding.ModEntry",
+  "gameVersion": ">=0.27.1",
+  "incompatible": [
+    "playable-hivers"
+  ]
+}

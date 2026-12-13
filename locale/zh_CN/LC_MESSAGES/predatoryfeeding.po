@@ -1,0 +1,103 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: PredatoryFeeding 0.1.0\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Enable predatory feeding"
+msgstr "开启捕食进食"
+
+msgid "Off: no Feed row anywhere and every feeding stops. On: characters may feed. Applies at once, midgame."
+msgstr "关：所有界面都不显示「进食」，正在进行的进食也会停止；开：角色可以进食。局内即时生效。"
+
+msgid "Feed on corpses"
+msgstr "啃食尸体"
+
+msgid "On: hold right-click a non-robot corpse to eat it, degrading its parts to restore hunger. Applies live."
+msgstr "开：长按右键点击非机械尸体即可啃食，消耗其肢体部位来恢复饥饿值。局内即时生效。"
+
+msgid "Feed on the downed"
+msgstr "啃食失能目标"
+
+msgid "On: hold right-click an unconscious, restrained or caged non-robot victim to eat them for real limb damage. Applies live."
+msgstr "开：长按右键点击昏迷、被束缚或被关在笼中的非机械目标进食，造成真实肢体伤害并恢复饥饿值。局内即时生效。"
+
+msgid "Feeding speed (x)"
+msgstr "进食速度（倍率）"
+
+msgid "0.05-3.0x, default 1.0x; about 0.15x matches the vanilla eating pole. How fast flesh and limbs are consumed, not how filling."
+msgstr "0.05–3.0 倍，默认 1.0 倍；约 0.15 倍接近原版食人柱的速度。只影响吃得多快，不影响多顶饱。局内即时生效。"
+
+msgid "Hunger per flesh (x)"
+msgstr "进食效率（倍率）"
+
+msgid "0.25-3.0x, default 1.0x. Hunger restored per point of flesh eaten, independent of how fast it is eaten."
+msgstr "0.25–3.0 倍，默认 1.0 倍。每点血肉恢复的饥饿值，与进食速度互不影响。局内即时生效。"
+
+msgid "Feeder picks up blood"
+msgstr "进食沾染血迹"
+
+msgid "On: the feeder collects the victim's blood on head, chest and arms while eating; it dries, fades, and washes off in rain or water."
+msgstr "开：进食者的头部、胸部和手臂会沾上受害者的血迹，并随时间干涸淡化，在雨中或水里洗掉得更快。"
+
+msgid "Blood buildup (x)"
+msgstr "血迹累积速度（倍率）"
+
+msgid "0.25-5.0x, default 1.0x. Higher coats the feeder faster per bite."
+msgstr "0.25–5.0 倍，默认 1.0 倍。越高，每口沾上的血越多。"
+
+msgid "Blood dries away (x)"
+msgstr "血迹消退速度（倍率）"
+
+msgid "0.25-5.0x, default 1.0x. Lower keeps the blood longer; higher clears it faster."
+msgstr "0.25–5.0 倍，默认 1.0 倍。越低血迹停留越久，越高清除越快。"
+
+msgid "Only the listed races may feed"
+msgstr "只允许名单上的种族进食"
+
+msgid "Off (default): every character that starves may feed, whatever its race. On: only the races in the list below may feed. Applies live."
+msgstr "关（默认）：所有会饿的角色都能进食，不看种族。开：只有下面名单里的种族能进食。局内即时生效。"
+
+msgid "Races that may feed (; separated)"
+msgstr "可进食种族（分号分隔）"
+
+msgid "Used only with the switch above: name, part of a name or record id, separated by ; , | or ， ； ｜. Empty: nobody can feed. Fogmen and Cannibals are filled in on a fresh install; Fill restores them."
+msgstr "只在打开上面的开关时生效：可填种族全名、名字的一部分或记录 ID，用分号、逗号、竖线（中英文标点都行）分隔。留空 = 谁都不能进食。全新安装预填雾人与食人族，点「填入」可恢复。"
+
+msgid "Fill the Fogman and Cannibal races"
+msgstr "填入雾人与食人族"
+
+msgid "Replaces the list with the two words the game names Fogmen (Deadhive included) and Cannibals with."
+msgstr "把名单替换为游戏里称呼雾人（含僵尸蜂巢族）和食人族的那两个词；按名字片段匹配，mod 新增的同名种族也包含在内。"
+
+msgid "Write the race list to the log"
+msgstr "把种族名单写进日志"
+
+msgid "Lists every race the game loaded, its record id, and whether it may feed."
+msgstr "把游戏加载的每个种族、记录 ID 以及是否可进食写进日志，用来查名字填错没有。"
+
+msgid "Log feeding"
+msgstr "记录进食日志"
+
+msgid "One log line per feeding start and end, with ids, flesh eaten and the reason it ended."
+msgstr "每次开始和结束进食写一行日志（含角色 ID、吃掉的血肉、结束原因），排查问题用。"
+
+msgid "Feed"
+msgstr "进食"
+
+msgid "Feeding"
+msgstr "进食中"
+
+msgid "Fill"
+msgstr "填入"
+
+msgid "Write"
+msgstr "写入"
+
+msgid "Already full."
+msgstr "已经吃不下了。"
+
+msgid "Nothing edible remains on this body."
+msgstr "这具尸体上已经没有能吃的部分了。"
