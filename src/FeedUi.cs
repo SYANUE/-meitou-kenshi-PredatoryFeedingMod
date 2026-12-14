@@ -13,10 +13,22 @@ sealed class FeedSnapshotCache
     readonly Dictionary<CharacterId, bool> _full = [];
     int _playerFaction = -1;
 
+    /// <summary>
+    /// What the snapshot can say about a target: a person's corpse or unconscious/restrained body, or an animal that is down. An animal has no
+    /// <see cref="CharacterSnapshot.Body"/>, so the snapshot cannot tell its corpse from an out-cold body; <see cref="FeedTargetKind.AnimalDown"/>
+    /// lets the two target switches both count and leaves that call to <see cref="FeedSystem"/>.
+    /// </summary>
+    public enum FeedTargetKind
+    {
+        Dead,
+        Incapacitated,
+        AnimalDown,
+    }
+
     /// <summary>Cached player faction index from the most recent snapshot (<c>-1</c> if unknown).</summary>
     public int PlayerFaction => _playerFaction;
 
-    /// <summary>Refreshes the cache of player characters that may feed, and of those already full.</summary>
+    /// <summary>Refreshes the cache of player characters and player-squad animals that may feed, and of those already full.</summary>
     public void Update(WorldSnapshot? snapshot)
     {
         _hungry.Clear();
@@ -44,6 +56,25 @@ sealed class FeedSnapshotCache
             if (!RaceGate.AllowsRace(raceId, raceName))
                 continue;
 
+            if (character.Animal)
+            {
+                // A player animal eats through its own skeleton's clip and needs no Body. The snapshot carries no hunger for it, so it is
+                // offered as available and FeedSystem posts "Already full." itself when the order arrives.
+                if (character.Down
+                    || !character.Conscious
+                    || !character.Standing
+                    || character.InCombat
+                    || !character.CarriedBy.IsNone
+                    || !character.Carrying.IsNone
+                    || character.Prison is not null)
+                {
+                    continue;
+                }
+
+                _hungry[character.Id] = true;
+                continue;
+            }
+
             if (character.Body is not { Dead: false, Unconscious: false } body
                 || character.Down
                 || character.InCombat
@@ -69,8 +100,8 @@ sealed class FeedSnapshotCache
         IReadOnlyList<CharacterId> selected,
         CharacterId targetId,
         FeedSettings settings,
-        bool isDeadTarget) =>
-        CollectFrom(_hungry, selected, targetId, settings, isDeadTarget);
+        FeedTargetKind targetKind) =>
+        CollectFrom(_hungry, selected, targetId, settings, targetKind);
 
     /// <summary>
     /// The selected characters that could feed on this target but are already full, so the UI can show a greyed-out <c>Feed</c> row instead of
@@ -80,15 +111,15 @@ sealed class FeedSnapshotCache
         IReadOnlyList<CharacterId> selected,
         CharacterId targetId,
         FeedSettings settings,
-        bool isDeadTarget) =>
-        CollectFrom(_full, selected, targetId, settings, isDeadTarget);
+        FeedTargetKind targetKind) =>
+        CollectFrom(_full, selected, targetId, settings, targetKind);
 
     static List<CharacterId> CollectFrom(
         Dictionary<CharacterId, bool> source,
         IReadOnlyList<CharacterId> selected,
         CharacterId targetId,
         FeedSettings settings,
-        bool isDeadTarget)
+        FeedTargetKind targetKind)
     {
         List<CharacterId>? feeders = null;
         HashSet<CharacterId>? seen = null;
@@ -98,7 +129,13 @@ sealed class FeedSnapshotCache
             if (candidateId == targetId || !source.ContainsKey(candidateId))
                 continue;
 
-            bool canFeed = isDeadTarget ? settings.FeedCorpses : settings.FeedIncapacitated;
+            bool canFeed = targetKind switch
+            {
+                FeedTargetKind.Dead => settings.FeedCorpses,
+                FeedTargetKind.Incapacitated => settings.FeedIncapacitated,
+                FeedTargetKind.AnimalDown => settings.FeedCorpses || settings.FeedIncapacitated,
+                _ => false,
+            };
             if (!canFeed)
                 continue;
 
@@ -115,8 +152,8 @@ sealed class FeedSnapshotCache
 }
 
 /// <summary>
-/// Exposes the hold-right-click <c>Feed</c> row when one or more selected player characters whose race is on the list target an eligible
-/// non-robot corpse, unconscious victim or restrained captive.
+/// Exposes the hold-right-click <c>Feed</c> row when one or more selected player characters or player-squad animals whose race is on the list
+/// target an eligible non-robot corpse, unconscious victim, restrained captive or downed animal.
 /// </summary>
 public sealed class FeedUi : IUiExtension
 {
@@ -141,10 +178,10 @@ public sealed class FeedUi : IUiExtension
             return [];
 
         var target = context.Target;
-        if (!TryClassifyEligibleTarget(target, _cache.PlayerFaction, out bool isDeadTarget))
+        if (!TryClassifyEligibleTarget(target, _cache.PlayerFaction, out var targetKind))
             return [];
 
-        var feeders = _cache.CollectEligibleFeeders(context.Selected, target.Id, _settings, isDeadTarget);
+        var feeders = _cache.CollectEligibleFeeders(context.Selected, target.Id, _settings, targetKind);
         if (feeders.Count > 0)
         {
             return
@@ -160,7 +197,7 @@ public sealed class FeedUi : IUiExtension
             ];
         }
 
-        var fullFeeders = _cache.CollectFullFeeders(context.Selected, target.Id, _settings, isDeadTarget);
+        var fullFeeders = _cache.CollectFullFeeders(context.Selected, target.Id, _settings, targetKind);
         if (fullFeeders.Count == 0)
             return [];
 
@@ -183,9 +220,9 @@ public sealed class FeedUi : IUiExtension
         ];
     }
 
-    static bool TryClassifyEligibleTarget(CharacterSnapshot target, int playerFaction, out bool isDeadTarget)
+    static bool TryClassifyEligibleTarget(CharacterSnapshot target, int playerFaction, out FeedSnapshotCache.FeedTargetKind targetKind)
     {
-        isDeadTarget = false;
+        targetKind = default;
         if (!target.CarriedBy.IsNone)
             return false;
 
@@ -193,9 +230,21 @@ public sealed class FeedUi : IUiExtension
         if (isRobot)
             return false;
 
+        if (target.Animal)
+        {
+            // An animal has no Body, so Down (dead, out cold, playing dead or carried) is all the menu can test. Both target switches can
+            // apply because the snapshot cannot say which one does; FeedSystem makes that call.
+            bool isPlayerMemberAnimal = target.IsPlayer || (playerFaction >= 0 && target.Faction == playerFaction);
+            if (!target.Down || isPlayerMemberAnimal)
+                return false;
+
+            targetKind = FeedSnapshotCache.FeedTargetKind.AnimalDown;
+            return true;
+        }
+
         if (target.Body is { Dead: true })
         {
-            isDeadTarget = true;
+            targetKind = FeedSnapshotCache.FeedTargetKind.Dead;
             return true;
         }
 
@@ -206,6 +255,10 @@ public sealed class FeedUi : IUiExtension
 
         bool isUnconsciousOnGround = !target.InBed && target.Body is { Dead: false, Unconscious: true };
         bool isRestrained = target.Prison is not null;
-        return isUnconsciousOnGround || isRestrained;
+        if (!isUnconsciousOnGround && !isRestrained)
+            return false;
+
+        targetKind = FeedSnapshotCache.FeedTargetKind.Incapacitated;
+        return true;
     }
 }

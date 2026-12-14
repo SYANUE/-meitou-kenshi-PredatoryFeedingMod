@@ -25,9 +25,10 @@ using Meitou.Simulation.Population;
 namespace PredatoryFeeding;
 
 /// <summary>
-/// The simulation system owning predatory feeding on corpses, unconscious victims and restrained captives: it walks the feeder to the target,
-/// reuses <see cref="MedicalState.BeingEaten"/> to degrade the body, restores hunger proportionally, plays the native eating clip and keeps a
-/// progress bar; the feeding list, the two target switches and the multipliers come from <see cref="FeedSettings"/>.
+/// The simulation system owning predatory feeding by player characters and player-squad animals on corpses, unconscious victims and restrained
+/// captives: it walks the feeder to the target, reuses <see cref="MedicalState.BeingEaten"/> to degrade the body, restores hunger proportionally,
+/// plays the native eating clip and keeps a progress bar; the feeding list, the two target switches and the multipliers come from
+/// <see cref="FeedSettings"/>.
 /// </summary>
 public sealed class FeedSystem : ITickSystem, IWorldReady, IStateHashed, IModSaveData, IPausedCommandHandler, ISnapshotSource
 {
@@ -435,7 +436,7 @@ public sealed class FeedSystem : ITickSystem, IWorldReady, IStateHashed, IModSav
             TaskStart.Stand(characters, feederSlot);
             feederCold.Running = new RunningTask(CharacterTask.Idle, FeedTypes.FeedTaskType, TaskSource.Order, -1, targetId, null, world.Tick);
             feederCold.DrawnWeapon = WeaponKinds.None;
-            feederCold.ModClip = new ModClip(FeedTypes.FeedClip, world.Tick);
+            SetFeedClip(feederCold, world.Tick);
             assignment.IsWorking = true;
             if (_settings.LogFeeding)
             {
@@ -453,7 +454,7 @@ public sealed class FeedSystem : ITickSystem, IWorldReady, IStateHashed, IModSav
                 feederCold.DrawnWeapon = WeaponKinds.None;
             }
 
-            feederCold.ModClip = new ModClip(FeedTypes.FeedClip, world.Tick);
+            SetFeedClip(feederCold, world.Tick);
         }
 
         FaceTarget(characters, feederSlot, targetSlot);
@@ -568,7 +569,8 @@ public sealed class FeedSystem : ITickSystem, IWorldReady, IStateHashed, IModSav
     }
 
     /// <summary>
-    /// Whether <paramref name="feederCold"/> may feed at all: a living player character whose race is on the list and that still eats.
+    /// Whether <paramref name="feederCold"/> may feed at all: a living player character or player-squad animal whose race is on the list and that
+    /// still eats.
     /// </summary>
     bool TryGetEligibleFeeder(CharacterCold feederCold, [NotNullWhen(true)] out MedicalState? medical)
     {
@@ -743,6 +745,11 @@ public sealed class FeedSystem : ITickSystem, IWorldReady, IStateHashed, IModSav
     {
         var crimeSystem = world.SystemOf<CrimeSystem>();
         if (crimeSystem is null)
+            return;
+
+        // CrimeSystem.SetPending's viaWrapper path refuses an animal culprit, so neither the Assault nor its witness escalation
+        // applies to a feeding animal (mirrors crimeSystem.Assault, which skips animal attackers).
+        if (CharacterFacts.Animal(feederCold))
             return;
 
         if (!IsLawfulFeedingTarget(crimeSystem, feederCold, targetCold))
@@ -1026,10 +1033,26 @@ public sealed class FeedSystem : ITickSystem, IWorldReady, IStateHashed, IModSav
         }
     }
 
+    /// <summary>
+    /// Sets the eating clip the animation system reads for <paramref name="feederCold"/>: a person's skeleton plays the humanoid clip through
+    /// <see cref="CharacterCold.ModClip"/>, while an animal plays its own <c>eat</c> clip through <see cref="CharacterCold.ActionClip"/>
+    /// (<c>AnimationSystem.UpdateAnimal</c>'s <c>JobClip</c>).
+    /// </summary>
+    static void SetFeedClip(CharacterCold feederCold, long tick)
+    {
+        if (CharacterFacts.Animal(feederCold))
+            feederCold.ActionClip = FeedTypes.FeedClip;
+        else
+            feederCold.ModClip = new ModClip(FeedTypes.FeedClip, tick);
+    }
+
     static void ClearPresentation(CharacterCold feederCold, FeedAssignment assignment)
     {
         if (feederCold.ModClip is { Name: var clipName } && string.Equals(clipName, FeedTypes.FeedClip, StringComparison.Ordinal))
             feederCold.ModClip = null;
+
+        if (feederCold.ActionClip is { } actionClip && string.Equals(actionClip, FeedTypes.FeedClip, StringComparison.Ordinal))
+            feederCold.ActionClip = null;
 
         if (assignment.ActiveBar is { } ownedBar && feederCold.ModTaskBar == ownedBar)
             feederCold.ModTaskBar = null;

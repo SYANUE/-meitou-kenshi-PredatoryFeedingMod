@@ -1,6 +1,6 @@
 {
   "id": "predatoryfeeding",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "apiVersion": 4,
   "assemblies": [
     "PredatoryFeeding.dll"
