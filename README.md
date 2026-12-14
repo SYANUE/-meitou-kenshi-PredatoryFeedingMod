@@ -25,12 +25,17 @@ Requires **MeitouClient >= 0.27.1**. The original Kenshi cannot run code mods.
 The allow list matches a race by its shown name, its record name or its record id, by substring, ignoring case and
 character width. Mod-added races are in the same catalog, so typing `MyCannibalRace` works for them too.
 
-### Player-squad animals (0.1.2)
+### Player-squad animals (0.1.2, menu fix 0.1.3)
 
 A player-owned animal that can eat (race `hunger rate` above 0) gets the same `Feed` row: select the animal, hold
 right-click a corpse/downed target. It walks over and plays its own skeleton's `eat` clip. This includes dogs, wolves, beak
 things, spiders, goats, bulls, garru, turtles and anything else with a hunger rate; the same whitelist switch and race list
 apply to them (`骨犬` / `Bonedog` matches its race id or any part of its name).
+
+0.1.3 fixes the 0.28.x menu rule that keeps only the original's animal orders (attack, follow, bodyguard, smash) when the
+selection is all animals. That filter dropped every code-mod row, so a lone dog had no menu on a corpse at all. The mod now
+patches the caption-to-order lookup (`ContextMenuWindow.OrderOf`) so its `Feed` caption gets one of those accepted numbers;
+the row then shows for animals-only selections, and all other rows are unchanged.
 
 Animal targets also work: an animal that is down (corpse, out cold, playing dead) can be eaten when either target switch
 allows it. The snapshot has no dead flag for animals, so the row shows for any downed animal and `FeedSystem` decides
@@ -69,7 +74,9 @@ Pass `-InstallFolder` / `-Version` / `-KenshiPath` to override.
 
 ## Versions
 
+- `0.1.3` — the `Feed` row now survives the game's animals-only selection filter (`ContextMenuWindow.OrderOf` patch); built
+  against Meitou 0.28.2.
 - `0.1.2` — player-squad animals can feed; downed animal targets; animal eat clip via `ActionClip`; no crime report for
-  animal feeders. Built against Meitou 0.28.0.
+  animal feeders.
 - `0.1.1` — race whitelist switch (off by default); default list `Deadhive; Cannibal` / `僵尸蜂巢族; 食人族`.
 - `0.1.0` — first release.

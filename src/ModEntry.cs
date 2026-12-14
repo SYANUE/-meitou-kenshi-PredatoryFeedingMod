@@ -27,6 +27,9 @@ public sealed class ModEntry : IMod
         if (!context.AddTranslations(TranslationDomain))
             Log.Info("locale: no catalogue for this language, the text stays English");
 
+        // The menu row's caption as the host will show it (translated) and as written, so the animals-only filter patch recognises it.
+        MenuAnimalPatch.SetCaptions(FeedTypes.FeedVerbCaption, context.Tr(FeedTypes.FeedVerbCaption));
+
         var catalog = RaceCatalog.Build(context.Data);
         RaceCatalog.Current = catalog;
 
@@ -61,6 +64,7 @@ public sealed class ModEntry : IMod
                  + $"whitelist {(settings.UseWhitelist ? "on" : "off")}, "
                  + $"speed {settings.Speed:0.00}x, hunger {settings.Efficiency:0.00}x, blood {OnOff(settings.Bloodspatter)}");
         Log.Info($"races: {RaceGate.Describe()}");
+        Log.Info($"animals-only menu rows: {(MenuAnimalPatch.TargetMethod() is null ? "unavailable (game moved OrderOf)" : "active")}");
         if (RaceGate.IsEmpty)
             Log.Info("races: the list is empty, so nobody can feed until a race name is added");
         else if (!RaceGate.AnyAllowed)
@@ -76,6 +80,7 @@ public sealed class ModEntry : IMod
         [
             ("CharacterFeed/GameHost.Drawn", typeof(FeedBloodDrawnPatch), FeedBloodDrawnPatch.TargetMethod()),
             ("CharacterRenderer.WriteMaterials", typeof(FeedBloodMaterialsPatch), FeedBloodMaterialsPatch.TargetMethod()),
+            ("ContextMenuWindow.OrderOf", typeof(MenuAnimalPatch), MenuAnimalPatch.TargetMethod()),
         ];
 
         foreach (var (name, patchType, method) in targets)
